@@ -164,7 +164,7 @@ class InMotionActivitiesImpl(InMotionActivities):
                              TrackActivityModel)
 
     def delete_track_activity(self, track_key: str) -> None:
-        request_json('DELETE', f"{self._prefix_path}/activity/track/{track_key}",
+        request_raw('DELETE', f"{self._prefix_path}/activity/track/{track_key}",
                      self._session.build_headers(content=''),
                      '',
                      'Failed to delete track activity')
@@ -313,7 +313,7 @@ class InMotionActivitiesImpl(InMotionActivities):
                              SiteActivityModel)
 
     def delete_site_activity(self, site_key: str) -> None:
-        request_json('DELETE', f"{self._prefix_path}/activity/site/{site_key}",
+        request_raw('DELETE', f"{self._prefix_path}/activity/site/{site_key}",
                      self._session.build_headers(content=''),
                      '',
                      'Failed to delete site activity')
