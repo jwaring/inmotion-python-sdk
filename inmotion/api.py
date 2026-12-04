@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 from datetime import datetime
-from typing import Optional
+from typing import Any, Optional
 
 from inmotion.hyperslab import Hyperslab
 from inmotion.models import (
@@ -142,6 +142,40 @@ from inmotion.models import (
     UserPasswordRequestModel,
     UserRegistrationModel,
     UserUnregisteredResponseModel,
+    ActivityVariableScreenRequestModel,
+    ActivityVariableScreenResultModel,
+    AssetAtModel,
+    AssetDataModel,
+    AssetLoadModel,
+    AssetModel,
+    AssetRequestModel,
+    AssetTagModel,
+    AssetTagRequestModel,
+    AssetTypeModel,
+    DatasetCollectionModel,
+    DatasetPlaceRequestModel,
+    DatasetPlacedModel,
+    EventEntryFilterModel,
+    EventEntryModel,
+    EventFormAnswersModel,
+    EventFormModel,
+    EventFormRevisionModel,
+    EventFormSummaryModel,
+    EventImageInspectionModel,
+    EventImageModel,
+    FormDetailsModel,
+    FormSummaryModel,
+    IngestValidationModel,
+    NotebookAddModel,
+    NotebookBucketModel,
+    NotebookCountsModel,
+    NotebookCreateModel,
+    NotebookEntryModel,
+    NotebookFilterModel,
+    NotebookInCountsModel,
+    NotebookInFilterModel,
+    NotebookNoteModel,
+    NotebookRenameModel,
 )
 
 class InMotionActivities(ABC):
@@ -656,6 +690,15 @@ class InMotionActivities(ABC):
         """
         pass
 
+    @abstractmethod
+    def find_variable_screen(self, request: ActivityVariableScreenRequestModel) -> ActivityVariableScreenResultModel:
+        """ Screen activities by one of their own variable statistics.
+
+        :param ActivityVariableScreenRequestModel request: The accounts, variable, statistic and bounds
+        :return: The activities that pass
+        """
+        pass
+
 
 class InMotionEvents(ABC):
     """ Event management: an Activity peer of Track/Site whose payload is arbitrary (photo,
@@ -731,6 +774,180 @@ class InMotionEvents(ABC):
         :param EventNearbyFilterModel nearby_filter: The accounts and spatio-temporal bounds to search
         :return: The events found within the requested window
         :rtype: list[EventLocationSummaryModel]
+        """
+        pass
+
+    @abstractmethod
+    def find_event_entries(self, request: EventEntryFilterModel) -> list[EventEntryModel]:
+        """ List Events by account, owner, time, text, category or area, newest first.
+
+        :param EventEntryFilterModel request: Which events to list
+        :return: The events
+        """
+        pass
+
+    @abstractmethod
+    def find_event_form(self, key: str) -> EventFormModel:
+        """ The answers an Event carries to a form.
+
+        :param str key: The event
+        :return: The form answers
+        """
+        pass
+
+    @abstractmethod
+    def find_event_form_revisions(self, key: str) -> list[EventFormRevisionModel]:
+        """ The history of an Event's form.
+
+        :param str key: The event
+        :return: The revisions
+        """
+        pass
+
+    @abstractmethod
+    def save_event_form(self, key: str, answers: EventFormAnswersModel) -> EventFormModel:
+        """ Save the answers of a draft. The first save names the form; an empty answer clears a question.
+
+        :param str key: The event
+        :param EventFormAnswersModel answers: The form and the answers
+        :return: The form answers
+        """
+        pass
+
+    @abstractmethod
+    def submit_event_form(self, key: str) -> EventFormModel:
+        """ Submit an Event's form. A submitted form can no longer change its photo or table.
+
+        :param str key: The event
+        :return: The form answers
+        """
+        pass
+
+    @abstractmethod
+    def reopen_event_form(self, key: str) -> EventFormModel:
+        """ Reopen a submitted form as a draft.
+
+        :param str key: The event
+        :return: The form answers
+        """
+        pass
+
+    @abstractmethod
+    def discard_event_form(self, key: str) -> None:
+        """ Discard a form draft.
+
+        :param str key: The event
+        """
+        pass
+
+    @abstractmethod
+    def pin_event(self, host_key: str, key: str) -> None:
+        """ Attach an Event to a track, site, shape or data product, so it is shown with it. Needs contributor access to the host.
+
+        :param str host_key: The track, site, shape or data product
+        :param str key: The event
+        """
+        pass
+
+    @abstractmethod
+    def unpin_event(self, host_key: str, key: str) -> None:
+        """ Take an Event off what it is pinned to. The Event is kept.
+
+        :param str host_key: The host
+        :param str key: The event
+        """
+        pass
+
+    @abstractmethod
+    def inspect_event_image(self, image: bytes, content_type: str = 'image/jpeg') -> EventImageInspectionModel:
+        """ Check that a JPEG or PNG is accepted and learn what it holds (place and time taken), without storing it.
+
+        :param bytes image: The image
+        :param str content_type: `image/jpeg` or `image/png`
+        :return: What the photo says
+        """
+        pass
+
+    @abstractmethod
+    def set_event_image(self, key: str, image: bytes, content_type: str = 'image/jpeg') -> EventImageModel:
+        """ Store a JPEG or PNG as the Event's photo, replacing any earlier one. Three renditions are made (small, medium, large).
+
+        :param str key: The event
+        :param bytes image: The image
+        :param str content_type: `image/jpeg` or `image/png`
+        :return: The stored photo
+        """
+        pass
+
+    @abstractmethod
+    def find_event_image(self, key: str) -> EventImageModel:
+        """ The photo an Event carries, with the size and type of the original and each rendition.
+
+        :param str key: The event
+        :return: The photo
+        """
+        pass
+
+    @abstractmethod
+    def find_event_image_rendition(self, key: str, rendition: str) -> bytes:
+        """ The bytes of the original or of a rendition.
+
+        :param str key: The event
+        :param str rendition: `original`, `small`, `medium` or `large`
+        :return: The image bytes
+        """
+        pass
+
+    @abstractmethod
+    def delete_event_image(self, key: str) -> None:
+        """ Remove an Event's photo and renditions.
+
+        :param str key: The event
+        """
+        pass
+
+    @abstractmethod
+    def set_event_table(self, key: str, csv: str | bytes) -> dict:
+        """ Store a CSV with a heading row as the Event's table, replacing any earlier one.
+
+        :param str|bytes csv: The CSV
+        :return: What the table holds
+        """
+        pass
+
+    @abstractmethod
+    def set_event_table_layout(self, key: str, layout: dict) -> dict:
+        """ Store how the table is to be read, kept as given.
+
+        :param str key: The event
+        :param dict layout: The layout
+        :return: The stored layout
+        """
+        pass
+
+    @abstractmethod
+    def find_event_table(self, key: str) -> dict:
+        """ What an Event's table holds: its columns, rows and size.
+
+        :param str key: The event
+        :return: The table summary
+        """
+        pass
+
+    @abstractmethod
+    def open_event_table(self, key: str) -> bytes:
+        """ The Event's table as uploaded.
+
+        :param str key: The event
+        :return: The CSV bytes
+        """
+        pass
+
+    @abstractmethod
+    def delete_event_table(self, key: str) -> None:
+        """ Remove an Event's table and its data.
+
+        :param str key: The event
         """
         pass
 
@@ -1588,6 +1805,32 @@ class InMotionUser(ABC):
         """
         pass
 
+    @abstractmethod
+    def find_avatar(self) -> bytes:
+        """ The image the user uploaded as their avatar (`image/png` or `image/svg+xml`).
+
+        :return: The image bytes
+        """
+        pass
+
+    @abstractmethod
+    def upload_avatar(self, image: bytes, content_type: str = 'image/png') -> dict:
+        """ Replace the avatar with a PNG, JPEG or SVG of up to 256 KB. A raster image is redrawn as a PNG of at most 256 x 256; an SVG is kept only if it holds plain drawing elements.
+
+        :param bytes image: The image
+        :param str content_type: `image/png`, `image/jpeg` or `image/svg+xml`
+        :return: An empty object
+        """
+        pass
+
+    @abstractmethod
+    def delete_avatar(self) -> dict:
+        """ Remove the uploaded avatar.
+
+        :return: An empty object
+        """
+        pass
+
 
 class InMotionUpload(ABC):
     @abstractmethod
@@ -2232,6 +2475,83 @@ class InMotionDatasets(ABC):
         :param Optional[str] data_uuid: Check this member only. All members by default
         :return: The members with their state
         :rtype: DatasetSetModel
+        """
+        pass
+
+    @abstractmethod
+    def find_dataset_surface(self, key: str, triangles: Optional[int] = None, frame: Optional[str] = None, window: Optional[str] = None) -> bytes:
+        """ The triangles of a surface dataset (a mesh whose nodes have heights), as bytes: a length-prefixed JSON header, then the nodes and triangles.
+
+        :param str key: The dataset
+        :param Optional[int] triangles: The most triangles to send
+        :param Optional[str] frame: The frame to send it in
+        :param Optional[str] window: The window to send
+        :return: The surface bytes
+        """
+        pass
+
+    @abstractmethod
+    def place_in_dataset_surface(self, key: str, request: DatasetPlaceRequestModel, window: Optional[str] = None) -> DatasetPlacedModel:
+        """ Where longitudes and latitudes fall in the frame a surface is sent in, in metres east and north of its centre.
+
+        :param str key: The dataset
+        :param DatasetPlaceRequestModel request: The places
+        :param Optional[str] window: The window of the surface
+        :return: East and north of each place
+        """
+        pass
+
+    @abstractmethod
+    def find_dataset_relief(self, key: str, layer: Optional[str] = None, variable: Optional[str] = None, cells: Optional[int] = None, window: Optional[str] = None, time: Optional[str] = None, run: Optional[int] = None) -> bytes:
+        """ A layer of heights over a surface, taken from another dataset of the account, as bytes.
+
+        :param str key: The surface dataset
+        :param Optional[str] layer: The dataset of heights
+        :param Optional[str] variable: Its variable
+        :param Optional[int] cells: The cells across
+        :param Optional[str] window: The window
+        :param Optional[str] time: The time
+        :param Optional[int] run: The run
+        :return: The relief bytes
+        """
+        pass
+
+    @abstractmethod
+    def find_dataset_positions(self, key: str, variable: str, run: Optional[int] = None) -> bytes:
+        """ The x and y of every node of the grid a variable is on, as big-endian bytes.
+
+        :param str key: The dataset
+        :param str variable: The variable
+        :param Optional[int] run: The run
+        :return: The node positions
+        """
+        pass
+
+    @abstractmethod
+    def find_dataset_collection(self, key: str) -> DatasetCollectionModel:
+        """ The files read in place for a dataset.
+
+        :param str key: The dataset
+        :return: The collection
+        """
+        pass
+
+    @abstractmethod
+    def set_dataset_collection(self, key: str, collection: DatasetCollectionModel) -> DatasetCollectionModel:
+        """ Read the files of a dataset in place, by directory and name pattern.
+
+        :param str key: The dataset
+        :param DatasetCollectionModel collection: The directory and pattern
+        :return: The collection as read
+        """
+        pass
+
+    @abstractmethod
+    def delete_dataset_collection(self, key: str) -> dict:
+        """ Stop reading the files of a dataset in place.
+
+        :param str key: The dataset
+        :return: An empty object
         """
         pass
 
@@ -2951,6 +3271,386 @@ class InMotionDataStream(ABC):
         pass
 
 
+class InMotionNotebook(ABC):
+    """ The notebook: an account's Events and Activities as one chronological list, and the notebooks (Folios) a user keeps.
+    """
+
+    @abstractmethod
+    def find_entries(self, request: NotebookFilterModel) -> list[NotebookEntryModel]:
+        """ The events and activities of accounts in time order, newest first, limited by kind, owner, time, text, category or area.
+
+        :param NotebookFilterModel request: Which entries to list
+        :return: The entries
+        """
+        pass
+
+    @abstractmethod
+    def find_counts(self, request: NotebookCountsModel) -> list[NotebookBucketModel]:
+        """ How many entries fall in each year, quarter, month or day, with empty periods included, for drawing a time bar.
+
+        :param NotebookCountsModel request: Which entries to count and the period
+        :return: The periods, oldest first
+        """
+        pass
+
+    @abstractmethod
+    def find_default_notebook(self, account_key: str) -> FolioDetailsModel:
+        """ The caller's default notebook in an account, made on first use.
+
+        :param str account_key: The account
+        :return: The notebook
+        """
+        pass
+
+    @abstractmethod
+    def find_notebooks(self, account_key: str) -> list[FolioSummaryModel]:
+        """ The caller's notebooks in an account, oldest first; the oldest is the default.
+
+        :param str account_key: The account
+        :return: The notebooks
+        """
+        pass
+
+    @abstractmethod
+    def create_notebook(self, account_key: str, notebook: NotebookCreateModel) -> FolioDetailsModel:
+        """ Make another notebook for the caller.
+
+        :param str account_key: The account
+        :param NotebookCreateModel notebook: The name and description
+        :return: The notebook
+        """
+        pass
+
+    @abstractmethod
+    def find_notebooks_holding(self, account_key: str, event_key: str) -> list[FolioSummaryModel]:
+        """ The caller's notebooks that hold an Event.
+
+        :param str account_key: The account
+        :param str event_key: The Event
+        :return: The notebooks
+        """
+        pass
+
+    @abstractmethod
+    def find_notebook_entries(self, key: str, request: NotebookInFilterModel) -> list[NotebookEntryModel]:
+        """ The entries of one notebook, newest first.
+
+        :param str key: The notebook
+        :param NotebookInFilterModel request: Which entries to list
+        :return: The entries
+        """
+        pass
+
+    @abstractmethod
+    def find_notebook_counts(self, key: str, request: NotebookInCountsModel) -> list[NotebookBucketModel]:
+        """ How many entries of one notebook fall in each period.
+
+        :param str key: The notebook
+        :param NotebookInCountsModel request: Which entries to count and the period
+        :return: The periods
+        """
+        pass
+
+    @abstractmethod
+    def add_to_notebook(self, key: str, request: NotebookAddModel) -> dict:
+        """ Put an existing Event in a notebook.
+
+        :param str key: The notebook
+        :param NotebookAddModel request: The Event, and whether it goes when the notebook goes
+        :return: An empty object
+        """
+        pass
+
+    @abstractmethod
+    def set_notebook_note(self, key: str, request: NotebookNoteModel) -> dict:
+        """ Set the note on a notebook entry.
+
+        :param str key: The notebook
+        :param NotebookNoteModel request: The entry and its note
+        :return: An empty object
+        """
+        pass
+
+    @abstractmethod
+    def rename_notebook(self, key: str, request: NotebookRenameModel) -> FolioDetailsModel:
+        """ Rename a notebook.
+
+        :param str key: The notebook
+        :param NotebookRenameModel request: The name and description
+        :return: The notebook
+        """
+        pass
+
+
+class InMotionForms(ABC):
+    """ The forms an account fills in as Events, and the submissions made to them.
+    """
+
+    @abstractmethod
+    def find_forms(self, account_key: str) -> list[FormSummaryModel]:
+        """ The forms an account may use.
+
+        :param str account_key: The account
+        :return: The forms
+        """
+        pass
+
+    @abstractmethod
+    def create_form(self, account_key: str, form: FormDetailsModel) -> FormDetailsModel:
+        """ Make a form for an account.
+
+        :param str account_key: The account
+        :param FormDetailsModel form: The form
+        :return: The form as stored
+        """
+        pass
+
+    @abstractmethod
+    def find_selected_forms(self, account_key: str) -> list[FormSummaryModel]:
+        """ The forms an account has selected.
+
+        :param str account_key: The account
+        :return: The forms
+        """
+        pass
+
+    @abstractmethod
+    def find_form(self, key: str, account_key: str) -> FormDetailsModel:
+        """ Find a form.
+
+        :param str key: The form
+        :param str account_key: The account
+        :return: The form
+        """
+        pass
+
+    @abstractmethod
+    def select_form(self, key: str, account_key: str) -> dict:
+        """ Select a form for an account.
+
+        :param str key: The form
+        :param str account_key: The account
+        :return: An empty object
+        """
+        pass
+
+    @abstractmethod
+    def deselect_form(self, key: str, account_key: str) -> dict:
+        """ Deselect a form for an account.
+
+        :param str key: The form
+        :param str account_key: The account
+        :return: An empty object
+        """
+        pass
+
+    @abstractmethod
+    def withdraw_form(self, key: str, account_key: str) -> dict:
+        """ Withdraw a form so it is no longer offered.
+
+        :param str key: The form
+        :param str account_key: The account
+        :return: An empty object
+        """
+        pass
+
+    @abstractmethod
+    def find_form_submissions(self, key: str, account_key: str) -> list[EventFormSummaryModel]:
+        """ The submissions of a form.
+
+        :param str key: The form
+        :param str account_key: The account
+        :return: The submissions
+        """
+        pass
+
+
+class InMotionAssets(ABC):
+    """ The asset register of an account: the plant and equipment whose data it holds, their types and the Sites or streams they are tied to.
+    """
+
+    @abstractmethod
+    def find_asset_types(self, account_key: str) -> list[AssetTypeModel]:
+        """ The asset types of an account.
+
+        :param str account_key: The account
+        :return: The asset types
+        """
+        pass
+
+    @abstractmethod
+    def save_asset_type(self, account_key: str, asset_type: dict[str, Any]) -> AssetTypeModel:
+        """ Add an asset type, or replace the name and attributes of the one with the key in the body. Needs account admin.
+
+        :param str account_key: The account
+        :param dict asset_type: The asset type: key, name, attributes and data
+        :return: The asset type as stored
+        """
+        pass
+
+    @abstractmethod
+    def delete_asset_type(self, key: str, account_key: str) -> dict:
+        """ Delete an asset type. Needs account admin.
+
+        :param str key: The asset type
+        :param str account_key: The account
+        :return: An empty object
+        """
+        pass
+
+    @abstractmethod
+    def find_assets(self, account_key: str, type_key: Optional[str] = None) -> list[AssetModel]:
+        """ The assets of an account, optionally of one type.
+
+        :param str account_key: The account
+        :param Optional[str] type_key: Keep assets of this type
+        :return: The assets
+        """
+        pass
+
+    @abstractmethod
+    def create_asset(self, account_key: str, asset: AssetRequestModel) -> AssetModel:
+        """ Create an asset. Needs account admin.
+
+        :param str account_key: The account
+        :param AssetRequestModel asset: The type, name and attributes
+        :return: The asset
+        """
+        pass
+
+    @abstractmethod
+    def find_asset(self, key: str, account_key: str) -> AssetModel:
+        """ Find an asset.
+
+        :param str key: The asset
+        :param str account_key: The account
+        :return: The asset
+        """
+        pass
+
+    @abstractmethod
+    def update_asset(self, key: str, account_key: str, asset: AssetRequestModel) -> AssetModel:
+        """ Change an asset. Needs account admin.
+
+        :param str key: The asset
+        :param str account_key: The account
+        :param AssetRequestModel asset: The new name and attributes
+        :return: The asset
+        """
+        pass
+
+    @abstractmethod
+    def delete_asset(self, key: str, account_key: str) -> dict:
+        """ Delete an asset. Needs account admin.
+
+        :param str key: The asset
+        :param str account_key: The account
+        :return: An empty object
+        """
+        pass
+
+    @abstractmethod
+    def find_asset_tags(self, key: str, account_key: str) -> list[AssetTagModel]:
+        """ The Sites and streams an asset is tied to, with the times.
+
+        :param str key: The asset
+        :param str account_key: The account
+        :return: The tags
+        """
+        pass
+
+    @abstractmethod
+    def add_asset_tag(self, key: str, account_key: str, tag: AssetTagRequestModel) -> AssetTagModel:
+        """ Tie an asset to a Site or stream for a period. Needs account admin.
+
+        :param str key: The asset
+        :param str account_key: The account
+        :param AssetTagRequestModel tag: What it is tied to and when
+        :return: The tag
+        """
+        pass
+
+    @abstractmethod
+    def delete_asset_tag(self, key: str, tag_id: int, account_key: str) -> dict:
+        """ Remove a tag of an asset. Needs account admin.
+
+        :param str key: The asset
+        :param int tag_id: The tag
+        :param str account_key: The account
+        :return: An empty object
+        """
+        pass
+
+    @abstractmethod
+    def find_assets_at(self, account_key: str, target_kind: str, target_key: str, time_from: str, time_to: str) -> list[AssetAtModel]:
+        """ The assets that produced a Site's or stream's data in a period.
+
+        :param str account_key: The account
+        :param str target_kind: `site` or `stream`
+        :param str target_key: The Site or stream
+        :param str time_from: Start, an ISO 8601 time
+        :param str time_to: End, an ISO 8601 time
+        :return: The assets with the tag that matched
+        """
+        pass
+
+    @abstractmethod
+    def find_asset_data(self, account_key: str, sdt: str, asset_key: Optional[str] = None, time_from: Optional[str] = None, time_to: Optional[str] = None) -> list[AssetDataModel]:
+        """ Where the data of a Standard Data Type lives for assets.
+
+        :param str account_key: The account
+        :param str sdt: The Standard Data Type
+        :param Optional[str] asset_key: Keep one asset
+        :param Optional[str] time_from: Start, an ISO 8601 time
+        :param Optional[str] time_to: End, an ISO 8601 time
+        :return: Where each asset's data is
+        """
+        pass
+
+    @abstractmethod
+    def export_assets(self, account_key: str) -> str:
+        """ The asset types, assets and ties of an account as YAML.
+
+        :param str account_key: The account
+        :return: The YAML text
+        """
+        pass
+
+    @abstractmethod
+    def load_assets(self, account_key: str, yaml_text: str) -> AssetLoadModel:
+        """ Load the asset types, assets and ties a YAML document describes. Needs account admin.
+
+        :param str account_key: The account
+        :param str yaml_text: The YAML document
+        :return: What was added and changed
+        """
+        pass
+
+
+class InMotionIngest(ABC):
+    """ Checks on ingestion jobs and mappings, made without storing anything.
+    """
+
+    @abstractmethod
+    def validate_job(self, yaml_text: str) -> IngestValidationModel:
+        """ Check the text of an ingestion job by its structure alone, without opening any file or storing anything.
+
+        :param str yaml_text: The job
+        :return: Whether it is sound, and each problem with its path
+        """
+        pass
+
+    @abstractmethod
+    def validate_mapping(self, yaml_text: str, account_key: Optional[str] = None) -> IngestValidationModel:
+        """ Check the text of an ingestion mapping by its structure alone. Given an account, the check also knows the account's own Standard Data Types.
+
+        :param str yaml_text: The mapping
+        :param Optional[str] account_key: The account whose types the mapping may use
+        :return: Whether it is sound, and each problem with its path
+        """
+        pass
+
+
 class InMotionSession(ABC):
     @abstractmethod
     def disconnect(self) -> None:
@@ -3107,6 +3807,42 @@ class InMotionSession(ABC):
 
         :return: The MQTT ingestion deployment interface
         :rtype: InMotionMqttDeployment
+        """
+        pass
+
+    @abstractmethod
+    def notebook(self) -> InMotionNotebook:
+        """ Retrieve the notebook interface for the session
+
+        :return: The notebook interface
+        :rtype: InMotionNotebook
+        """
+        pass
+
+    @abstractmethod
+    def forms(self) -> InMotionForms:
+        """ Retrieve the forms interface for the session
+
+        :return: The forms interface
+        :rtype: InMotionForms
+        """
+        pass
+
+    @abstractmethod
+    def assets(self) -> InMotionAssets:
+        """ Retrieve the asset register interface for the session
+
+        :return: The asset register interface
+        :rtype: InMotionAssets
+        """
+        pass
+
+    @abstractmethod
+    def ingest(self) -> InMotionIngest:
+        """ Retrieve the ingestion check interface for the session
+
+        :return: The ingestion check interface
+        :rtype: InMotionIngest
         """
         pass
 

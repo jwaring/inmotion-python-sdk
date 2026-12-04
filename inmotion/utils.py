@@ -120,3 +120,11 @@ def request_raw(method: str, url: str, headers: dict[str, str], data: str | byte
     r = _send_request(method, url, headers, data, error_message, timeout)
     return r.content
 
+
+
+def binary_headers(session, data: bytes, content_type: str) -> dict[str, str]:
+    """ Headers for a request whose body is raw bytes (an image, a CSV). The server signs over the body decoded as UTF-8
+    with replacement, so the signed content is made the same lossy way. """
+    headers = session.build_headers(content=data.decode('utf-8', errors='replace'))
+    headers['Content-Type'] = content_type
+    return headers

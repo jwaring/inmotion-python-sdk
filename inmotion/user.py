@@ -18,7 +18,7 @@ from inmotion.models import (
     UserRegistrationModel,
     UserUnregisteredResponseModel,
 )
-from inmotion.utils import request_json, stringify
+from inmotion.utils import binary_headers, request_json, request_raw, stringify
 
 
 class InMotionUserImpl(InMotionUser):
@@ -148,3 +148,15 @@ class InMotionUserImpl(InMotionUser):
                              registration_data,
                              'Failed to accept friend invite',
                              AccountUserSummaryModel)
+
+    def find_avatar(self) -> bytes:
+        return request_raw('GET', f"{self._prefix_path}/user/avatar", self._session.build_headers(content=''), '',
+                           'Failed to retrieve the avatar')
+
+    def upload_avatar(self, image: bytes, content_type: str = 'image/png') -> dict:
+        return request_json('PUT', f"{self._prefix_path}/user/avatar", binary_headers(self._session, image, content_type),
+                             image, 'Failed to upload the avatar')
+
+    def delete_avatar(self) -> dict:
+        return request_json('DELETE', f"{self._prefix_path}/user/avatar", self._session.build_headers(content=''), '',
+                             'Failed to remove the avatar')

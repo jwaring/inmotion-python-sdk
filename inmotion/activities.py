@@ -28,6 +28,8 @@ from inmotion.models import (
     TrackRecordsModel,
     UpdateSiteActivityModel,
     UpdateTrackActivityModel,
+    ActivityVariableScreenRequestModel,
+    ActivityVariableScreenResultModel,
 )
 from inmotion.utils import request_json, request_raw, stringify, stringify_model
 
@@ -164,7 +166,7 @@ class InMotionActivitiesImpl(InMotionActivities):
                              TrackActivityModel)
 
     def delete_track_activity(self, track_key: str) -> None:
-        request_json('DELETE', f"{self._prefix_path}/activity/track/{track_key}",
+        request_raw('DELETE', f"{self._prefix_path}/activity/track/{track_key}",
                      self._session.build_headers(content=''),
                      '',
                      'Failed to delete track activity')
@@ -313,7 +315,7 @@ class InMotionActivitiesImpl(InMotionActivities):
                              SiteActivityModel)
 
     def delete_site_activity(self, site_key: str) -> None:
-        request_json('DELETE', f"{self._prefix_path}/activity/site/{site_key}",
+        request_raw('DELETE', f"{self._prefix_path}/activity/site/{site_key}",
                      self._session.build_headers(content=''),
                      '',
                      'Failed to delete site activity')
@@ -418,3 +420,9 @@ class InMotionActivitiesImpl(InMotionActivities):
                              request_data,
                              'Failed to set site model field value',
                              ModelFieldGroupModel, many=True)
+
+    def find_variable_screen(self, request: ActivityVariableScreenRequestModel) -> ActivityVariableScreenResultModel:
+        data = stringify_model(request)
+        return request_json('POST', f"{self._prefix_path}/activities/analytics/variable-screen",
+                             self._session.build_headers(content=data), data,
+                             'Failed to screen activities by variable statistic', ActivityVariableScreenResultModel)

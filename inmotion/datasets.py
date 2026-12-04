@@ -19,8 +19,11 @@ from inmotion.models import (
     DatasetSetModel,
     DatasetTransectListModel,
     DatasetTransectSectionModel,
+    DatasetCollectionModel,
+    DatasetPlacedModel,
+    DatasetPlaceRequestModel,
 )
-from inmotion.utils import request_json, request_raw, stringify
+from inmotion.utils import request_json, request_raw, stringify, stringify_model
 
 
 def _query_string(**params) -> str:
@@ -181,3 +184,40 @@ class InMotionDatasetsImpl(InMotionDatasets):
                              '',
                              'Failed to verify dataset members',
                              DatasetSetModel)
+
+    def find_dataset_surface(self, key: str, triangles: Optional[int] = None, frame: Optional[str] = None,
+                             window: Optional[str] = None) -> bytes:
+        qs = _query_string(triangles=triangles, frame=frame, window=window)
+        return request_raw('GET', f"{self._prefix_path}/{key}/surface{qs}", self._session.build_headers(content=''), '',
+                           'Failed to retrieve dataset surface')
+
+    def place_in_dataset_surface(self, key: str, request: DatasetPlaceRequestModel,
+                                 window: Optional[str] = None) -> DatasetPlacedModel:
+        data = stringify_model(request)
+        return request_json('POST', f"{self._prefix_path}/{key}/place{_query_string(window=window)}",
+                             self._session.build_headers(content=data), data, 'Failed to place points in the surface',
+                             DatasetPlacedModel)
+
+    def find_dataset_relief(self, key: str, layer: Optional[str] = None, variable: Optional[str] = None,
+                            cells: Optional[int] = None, window: Optional[str] = None, time: Optional[str] = None,
+                            run: Optional[int] = None) -> bytes:
+        qs = _query_string(layer=layer, variable=variable, cells=cells, window=window, time=time, run=run)
+        return request_raw('GET', f"{self._prefix_path}/{key}/relief{qs}", self._session.build_headers(content=''), '',
+                           'Failed to retrieve dataset relief')
+
+    def find_dataset_positions(self, key: str, variable: str, run: Optional[int] = None) -> bytes:
+        return request_raw('GET', f"{self._variable_path(key, 'positions', variable)}{_query_string(run=run)}",
+                           self._session.build_headers(content=''), '', 'Failed to retrieve dataset node positions')
+
+    def find_dataset_collection(self, key: str) -> DatasetCollectionModel:
+        return request_json('GET', f"{self._prefix_path}/{key}/collection", self._session.build_headers(content=''), '',
+                             'Failed to find the dataset collection', DatasetCollectionModel)
+
+    def set_dataset_collection(self, key: str, collection: DatasetCollectionModel) -> DatasetCollectionModel:
+        data = stringify_model(collection)
+        return request_json('PUT', f"{self._prefix_path}/{key}/collection", self._session.build_headers(content=data), data,
+                             'Failed to read the dataset files in place', DatasetCollectionModel)
+
+    def delete_dataset_collection(self, key: str) -> dict:
+        return request_json('DELETE', f"{self._prefix_path}/{key}/collection", self._session.build_headers(content=''), '',
+                             'Failed to stop reading the dataset files in place')

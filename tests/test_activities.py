@@ -123,11 +123,12 @@ def test_delete_track_activity_issues_a_delete():
     session = _fake_session()
     impl = InMotionActivitiesImpl(session)
 
-    with patch("inmotion.activities.request_json", return_value=None) as mock_request_json:
+    # The server answers a delete with no body, so it is not read as JSON.
+    with patch("inmotion.activities.request_raw", return_value=b"") as mock_request_raw:
         impl.delete_track_activity("trk1")
 
-    assert mock_request_json.call_args.args[0] == "DELETE"
-    assert mock_request_json.call_args.args[1] == "http://example.test/api/v2/activity/track/trk1"
+    assert mock_request_raw.call_args.args[0] == "DELETE"
+    assert mock_request_raw.call_args.args[1] == "http://example.test/api/v2/activity/track/trk1"
 
 
 def test_unlock_track_activity_issues_a_put():
