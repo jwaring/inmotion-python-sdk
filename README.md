@@ -166,6 +166,7 @@ activities.find_activity_master_data()  # profile types and activity types
 analytics = activities.find_activity_analytics(ActivityAnalyticsRequestModel(groupBy=["activityType"]))
 track_metrics = activities.find_activity_track_metrics(ActivityAnalyticsRequestModel(accounts=[account_key]))
 variable_stats = activities.find_activity_variable_stats(ActivityAnalyticsRequestModel(accounts=[account_key]))
+screened = activities.find_variable_screen(ActivityVariableScreenRequestModel(accounts=[account_key], standardDataType="speed"))
 
 activities.find_latest_activity_stats_by_type(since, CoordinateConvention.TRACK)
 
@@ -288,6 +289,11 @@ user.unregister_from_account(account_key)
 
 # A one-time code key pair, for device pairing/bootstrap flows
 otc = user.create_otc()
+
+# An uploaded avatar: a PNG, JPEG or SVG of up to 256 KB (raster images are redrawn as a 256 px PNG)
+user.upload_avatar(png_bytes, "image/png")
+image = user.find_avatar()
+user.delete_avatar()
 ```
 
 ## Uploads
@@ -454,6 +460,22 @@ and licence with `update_dataset_properties`, and the files of a dataset's set a
 `find_dataset_members` and checked against their registered size and SHA-256 with `verify_dataset_members`.
 `find_dataset_edges` gives the cell edges that cross a tile, to draw a grid.
 
+A dataset of files kept in a managed folder can be read in place by a name pattern, and a surface
+dataset (a mesh whose nodes have heights) can be fetched with the places of other data drawn in its
+frame. These return the bytes the server sends, whose layout the endpoint descriptions give:
+
+```python
+datasets.set_dataset_collection(key, DatasetCollectionModel(directory="grids", pattern="*.nc", files=0,
+                                                            emptyFiles=0, skipped={}, variables=[], runs=[]))
+datasets.find_dataset_collection(key)
+datasets.delete_dataset_collection(key)
+
+surface = datasets.find_dataset_surface(key, triangles=50000)
+placed = datasets.place_in_dataset_surface(key, DatasetPlaceRequestModel(points=[DatasetPlaceModel(longitude=115.9, latitude=-32.0)]))
+relief = datasets.find_dataset_relief(key, layer=terrain_key, variable="elevation", cells=128)
+nodes = datasets.find_dataset_positions(key, "temperature")
+```
+
 Gridded data is also served to GIS clients such as QGIS as WMS and WMTS layers, on an account with the
 `wms-serving` feature; see the inMotion documentation.
 
@@ -530,6 +552,107 @@ events.find_nearby_events(EventNearbyFilterModel(
     minLatitude=51.0, maxLatitude=52.0, minLongitude=-1.0, maxLongitude=1.0))
 
 events.delete_event(event.dataStream.key)
+```
+
+### Event photos, tables, forms and pins
+
+An event can carry one photo, one table and the answers to a form, and can be pinned to a track,
+site, shape or data product. These need a server of version 12 or later.
+
+```python
+inspected = events.inspect_event_image(jpeg_bytes, "image/jpeg")      # place and time taken, nothing stored
+events.set_event_image(event_key, jpeg_bytes, "image/jpeg")           # three renditions are made
+events.find_event_image(event_key)
+original = events.find_event_image_rendition(event_key, "original")   # or small, medium, large
+events.delete_event_image(event_key)
+
+events.set_event_table(event_key, "depth,grade\n0,1.2\n1,0.9\n")      # CSV with a heading row
+events.find_event_table(event_key)
+csv = events.open_event_table(event_key)
+
+events.save_event_form(event_key, EventFormAnswersModel(formKey=form_key, answers={"stock": "12"}))
+events.submit_event_form(event_key)        # a submitted form is read-only until reopened
+events.reopen_event_form(event_key)
+events.find_event_form_revisions(event_key)
+
+events.pin_event(track_key, event_key)
+events.find_event_entries(EventEntryFilterModel(accounts=[account_key], limit=50))
+```
+
+## Notebooks
+
+`session.notebook()` lists an account's Events and Activities as one chronological list, and manages
+the notebooks (Folios of type `notebook`) a user keeps. A notebook is a query: it stores no data of
+its own beyond the Events put in it.
+
+```python
+notebook = session.notebook()
+
+default = notebook.find_default_notebook(account_key)             # made on first use
+mine = notebook.create_notebook(account_key, NotebookCreateModel(name="North paddock"))
+
+notebook.add_to_notebook(mine.key, NotebookAddModel(eventKey=event_key))
+notebook.set_notebook_note(mine.key, NotebookNoteModel(entryKey=event_key, note="Gate repaired"))
+
+entries = notebook.find_entries(NotebookFilterModel(accounts=[account_key], kinds=["event"], limit=100))
+inside = notebook.find_notebook_entries(mine.key, NotebookInFilterModel(q="gate"))
+months = notebook.find_counts(NotebookCountsModel(accounts=[account_key], unit="month"))
+
+notebook.find_notebooks(account_key)
+notebook.find_notebooks_holding(account_key, event_key)
+notebook.rename_notebook(mine.key, NotebookRenameModel(name="North paddock 2026"))
+```
+
+## Forms
+
+`session.forms()` manages the forms an account fills in as Events, and lists their submissions.
+
+```python
+forms = session.forms()
+
+forms.find_forms(account_key)
+forms.find_form(form_key, account_key)
+forms.select_form(form_key, account_key)          # offer it to the account's users
+forms.find_selected_forms(account_key)
+forms.find_form_submissions(form_key, account_key)
+forms.withdraw_form(form_key, account_key)
+```
+
+## Assets
+
+`session.assets()` manages an account's asset register: the plant and equipment whose data it holds,
+their types, and the Sites or streams each is tied to for a period. Changes need account admin.
+
+```python
+assets = session.assets()
+
+assets.save_asset_type(account_key, {"name": "Pump", "attributes": {}, "data": {}})
+pump = assets.create_asset(account_key, AssetRequestModel(typeKey="pump", name="P1"))
+assets.add_asset_tag(pump.key, account_key, AssetTagRequestModel(targetKind="site", targetKey=site_key, from_=start_ms))
+
+assets.find_assets(account_key, type_key="pump")
+assets.find_assets_at(account_key, "site", site_key, "2026-01-01T00:00:00Z", "2026-02-01T00:00:00Z")
+assets.find_asset_data(account_key, "flow-rate", asset_key=pump.key)
+
+yaml_text = assets.export_assets(account_key)       # the whole register as YAML
+assets.load_assets(account_key, yaml_text)          # and back in
+```
+
+## Ingestion checks
+
+`session.ingest()` checks the text of an ingestion job or mapping by its structure alone, without
+opening any file or storing anything. Each problem is reported with the path to it; the call
+succeeds whether or not the text is sound.
+
+```python
+ingest = session.ingest()
+
+result = ingest.validate_mapping(open("mapping.yaml").read(), account_key=account_key)
+if not result.valid:
+    for problem in result.problems:
+        print(problem.path, problem.message)
+
+ingest.validate_job(open("job.yaml").read())
 ```
 
 ## Data Streams

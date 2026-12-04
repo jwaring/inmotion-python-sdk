@@ -3092,3 +3092,500 @@ class ExplorerTimeProfileModel:
 
     def to_datetime(self) -> Optional[datetime]:
         return _utc(self.to) if self.to is not None else None
+
+
+# --- Notebooks, forms, assets, ingestion checks, event photos, tables and forms, dataset surfaces --------------------
+
+@dataclass
+class ActivityVariableScreenRequestModel:
+    """ Represents a request to screen activities by one of their own statistics of a standard data type. """
+    standardDataType: str
+    accounts: Optional[list[str]] = None
+    filter: Optional[ActivitySearchFilterModel] = None
+    statistic: Optional[str] = None
+    above: Optional[float] = None
+    below: Optional[float] = None
+    limit: Optional[int] = None
+
+
+@dataclass
+class ActivityVariableScreenItemModel:
+    """ An activity that passed a variable screen; `value` is in the screen result's `units`. """
+    key: str
+    account: str
+    name: str
+    value: float
+
+
+@dataclass
+class ActivityVariableScreenResultModel:
+    """ The activities whose statistic of a standard data type lies beyond a limit: how many recorded the type (`considered`), how many passed (`matching`), and the most extreme `activities`. """
+    standardDataType: str
+    name: str
+    units: str
+    considered: int
+    matching: int
+    activities: list[ActivityVariableScreenItemModel]
+
+
+@dataclass
+class DatasetCollectionModel:
+    """ The files read in place for a dataset: the `directory` of the managed area they are moved into, the `pattern` that selects them by name, what was read from them (`variables`, the `first` and `last` times and the `runs`), and what was left out, the files with no field in them and the messages `skipped` for each reason. """
+    directory: str
+    pattern: str
+    files: int
+    emptyFiles: int
+    skipped: dict[str, int]
+    variables: list[str]
+    runs: list[int]
+    first: Optional[int] = None
+    last: Optional[int] = None
+
+
+@dataclass
+class DatasetDisplayErrorModel:
+    """ One thing wrong with a display config, at a path such as `variables.rainfall_total.axis_range`. """
+    path: str
+    message: str
+
+
+@dataclass
+class DatasetDisplayRejectedModel:
+    """ A display config that is not valid or does not agree with the mapping. """
+    message: str
+    errors: list[DatasetDisplayErrorModel]
+
+
+@dataclass
+class DatasetMappingErrorModel:
+    """ One thing wrong with a mapping, at a path such as `variables.u.coords`. """
+    path: str
+    message: str
+
+
+@dataclass
+class DatasetMappingRejectedModel:
+    """ A mapping that is not valid or does not agree with the source file. """
+    message: str
+    errors: list[DatasetMappingErrorModel]
+
+
+@dataclass
+class DatasetPlacedModel:
+    """ Where each place is in a surface's frame, in metres east and north of its centre, null for a place that has none. """
+    east: list[Optional[float]]
+    north: list[Optional[float]]
+
+
+@dataclass
+class DatasetPlaceModel:
+    """ A place as longitude and latitude. """
+    longitude: float
+    latitude: float
+
+
+@dataclass
+class DatasetPlaceRequestModel:
+    """ The places to put in a surface's frame. """
+    points: list[DatasetPlaceModel]
+
+
+@dataclass
+class DatasetSampleRefusedModel:
+    """ A request over the cost limit: the largest window (in seconds of the time axis) or batch that is not. """
+    message: str
+    maxWindowSeconds: Optional[float] = None
+    maxPositions: Optional[int] = None
+
+
+@dataclass
+class EventBoxModel:
+    """ An area to look in. When `minLongitude` is greater than `maxLongitude` the area crosses the antimeridian. """
+    minLatitude: float
+    maxLatitude: float
+    minLongitude: float
+    maxLongitude: float
+
+
+@dataclass
+class EventPointModel:
+    """ A place on the earth. """
+    latitude: float
+    longitude: float
+
+
+@dataclass
+class EventPathModel:
+    """ A line of places with the distance either side of it that counts as near. """
+    points: list[EventPointModel]
+    distanceMetres: float
+
+
+@dataclass
+class EventEntryFilterModel:
+    """ Selects the events to list. """
+    accounts: list[str]
+    mine: Optional[bool] = None
+    imagesOnly: Optional[bool] = None
+    limit: Optional[int] = None
+    from_: Optional[int] = field(default=None, metadata=dict(data_key="from"))
+    to: Optional[int] = None
+    q: Optional[str] = None
+    categories: Optional[list[str]] = None
+    box: Optional[EventBoxModel] = None
+    path: Optional[EventPathModel] = None
+    formKeys: Optional[list[str]] = None
+    pinnedTo: Optional[str] = None
+
+
+@dataclass
+class EventClassModel:
+    """ A node of a classification model that an event is tagged with. """
+    model: str
+    modelName: str
+    key: str
+    name: str
+    path: list[str]
+
+
+@dataclass
+class EventEntryModel:
+    """ One event as listed: enough to show it in a timeline or on a map without a request for each. """
+    key: str
+    name: str
+    sourceCategory: str
+    sourceName: str
+    sourceIdentifier: str
+    mine: bool
+    created: int
+    hasImage: bool
+    createdBy: Optional[str] = None
+    location: Optional[EventLocationModel] = None
+    thumbnail: Optional[EventThumbnailModel] = None
+    createdByName: Optional[str] = None
+    time: Optional[int] = None
+    formState: Optional[str] = None
+    tags: Optional[list[str]] = None
+    attrs: Optional[dict[str, str]] = None
+    classes: Optional[list[EventClassModel]] = None
+
+
+@dataclass
+class EventFormAnswersModel:
+    """ Request body to save the answers of a draft. The first save names the form; an empty answer clears a question. """
+    formKey: str
+    answers: dict[str, str]
+
+
+@dataclass
+class EventFormModel:
+    """ The answers an Event carries to a form. `state` is `draft` or `submitted`; `answers` is keyed by question name, a multiple-valued answer is its values joined by a comma, and an image answer is the key of an Event. """
+    eventKey: str
+    formKey: str
+    formVersion: str
+    state: str
+    author: str
+    mine: bool
+    answers: dict[str, str]
+    created: int
+    lastUpdated: int
+    submittedOn: Optional[int] = None
+    submittedBy: Optional[str] = None
+    reopenedOn: Optional[int] = None
+    reopenedBy: Optional[str] = None
+
+
+@dataclass
+class EventFormRevisionModel:
+    """ The answers an Event's form held at one submission. Revisions are numbered from 1, oldest first. """
+    revision: int
+    formKey: str
+    formVersion: str
+    answers: dict[str, str]
+    submittedOn: int
+    submittedBy: str
+    submittedByName: Optional[str] = None
+
+
+@dataclass
+class EventFormSummaryModel:
+    """ An Event carrying a form, for a list. `mine` is whether the caller started it, which only matters for a draft. """
+    eventKey: str
+    eventName: str
+    formKey: str
+    formVersion: str
+    state: str
+    mine: bool
+    lastUpdated: int
+    submittedOn: Optional[int] = None
+
+
+@dataclass
+class EventImageInspectionModel:
+    """ What a photo says about itself, before it is stored. Used to prefill an event from the photo. """
+    mimeType: str
+    width: int
+    height: int
+    bytes: int
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
+    altitude: Optional[float] = None
+    capturedAt: Optional[int] = None
+    capturedLocal: Optional[str] = None
+
+
+@dataclass
+class EventImageFileModel:
+    """ One stored picture of an image event. """
+    name: str
+    mimeType: str
+    width: int
+    height: int
+    bytes: int
+
+
+@dataclass
+class EventImageModel:
+    """ The photo an event carries: the picture as submitted and its fixed renditions. """
+    original: EventImageFileModel
+    renditions: list[EventImageFileModel]
+
+
+@dataclass
+class FolioMemberModel:
+    """ An item of a Folio that refers to an Activity, DataStream or Folio (`itemKind` is `activity`, `dataStream` or `folio`), with the Folio that holds it. """
+    folioKey: str
+    folioName: str
+    itemKind: str
+    refKey: str
+    itemName: str
+    owned: bool
+    folioType: Optional[str] = None
+    itemType: Optional[str] = None
+    sectionPath: Optional[list[str]] = None
+
+
+@dataclass
+class FormSummaryModel:
+    """ A form definition without its questions. `status` is `published` or `withdrawn`: a withdrawn form is no longer offered for new submissions but can still be read, so a draft started on it can be finished. """
+    key: str
+    name: str
+    version: str
+    global_: bool = field(metadata=dict(data_key="global"))
+    description: str
+    defaultLanguage: str
+    status: str
+    withdrawnDate: Optional[int] = None
+
+
+@dataclass
+class FormDetailsModel:
+    """ A form with its document: the questions, as the JSON the form was loaded from. """
+    form: FormSummaryModel
+    document: Any
+
+
+@dataclass
+class NotebookAddModel:
+    """ Puts an existing Event in a notebook. """
+    eventKey: str
+    owned: Optional[bool] = None
+    note: Optional[str] = None
+
+
+@dataclass
+class NotebookBucketModel:
+    """ The number of Notebook entries in one period. """
+    start: int
+    count: int
+
+
+@dataclass
+class NotebookCountsModel:
+    """ Selects the Notebook entries to count by period. The filter is the same as for listing, without a limit. """
+    accounts: list[str]
+    unit: str
+    offsetMinutes: Optional[int] = None
+    kinds: Optional[list[str]] = None
+    mine: Optional[bool] = None
+    imagesOnly: Optional[bool] = None
+    from_: Optional[int] = field(default=None, metadata=dict(data_key="from"))
+    to: Optional[int] = None
+    q: Optional[str] = None
+    categories: Optional[list[str]] = None
+    box: Optional[EventBoxModel] = None
+
+
+@dataclass
+class NotebookCreateModel:
+    """ A new notebook. """
+    name: str
+    description: Optional[str] = None
+
+
+@dataclass
+class NotebookEntryModel:
+    """ One line of a Notebook: an event or an activity placed on the timeline. """
+    kind: str
+    key: str
+    name: str
+    sourceCategory: str
+    sourceName: str
+    sourceIdentifier: str
+    mine: bool
+    created: int
+    time: int
+    hasImage: bool
+    createdBy: Optional[str] = None
+    createdByName: Optional[str] = None
+    endTime: Optional[int] = None
+    location: Optional[EventLocationModel] = None
+    thumbnail: Optional[EventThumbnailModel] = None
+    formState: Optional[str] = None
+    note: Optional[str] = None
+
+
+@dataclass
+class NotebookFilterModel:
+    """ Selects the Notebook entries to list. """
+    accounts: list[str]
+    kinds: Optional[list[str]] = None
+    mine: Optional[bool] = None
+    imagesOnly: Optional[bool] = None
+    from_: Optional[int] = field(default=None, metadata=dict(data_key="from"))
+    to: Optional[int] = None
+    limit: Optional[int] = None
+    q: Optional[str] = None
+    categories: Optional[list[str]] = None
+    box: Optional[EventBoxModel] = None
+
+
+@dataclass
+class NotebookInCountsModel:
+    """ Selects the entries of one notebook to count by period. """
+    unit: str
+    offsetMinutes: Optional[int] = None
+    mine: Optional[bool] = None
+    imagesOnly: Optional[bool] = None
+    from_: Optional[int] = field(default=None, metadata=dict(data_key="from"))
+    to: Optional[int] = None
+    q: Optional[str] = None
+    categories: Optional[list[str]] = None
+    box: Optional[EventBoxModel] = None
+
+
+@dataclass
+class NotebookInFilterModel:
+    """ Selects the entries of one notebook (a Folio). The notebook decides the account and which Events are in it, so there is no list of accounts or kinds. """
+    mine: Optional[bool] = None
+    imagesOnly: Optional[bool] = None
+    from_: Optional[int] = field(default=None, metadata=dict(data_key="from"))
+    to: Optional[int] = None
+    limit: Optional[int] = None
+    q: Optional[str] = None
+    categories: Optional[list[str]] = None
+    box: Optional[EventBoxModel] = None
+
+
+@dataclass
+class NotebookNoteModel:
+    """ What a notebook says about an entry it holds. No note clears it. """
+    entryKey: str
+    note: Optional[str] = None
+
+
+@dataclass
+class NotebookRenameModel:
+    """ A notebook's new name, and its description when it is to change. """
+    name: str
+    description: Optional[str] = None
+
+
+@dataclass
+class AssetTypeModel:
+    """ A kind of asset: `attributes` lists what describes one, each `{ key, label, type, unit }`; `data` lists the kinds of data it produces, each `{ key, label, sdt }`. """
+    key: str
+    name: str
+    attributes: Any
+    data: Any
+    created: int
+
+
+@dataclass
+class AssetModel:
+    """ One asset, with the values of its type's attributes. """
+    key: str
+    typeKey: str
+    name: str
+    attributes: Any
+    created: int
+    lastUpdated: int
+
+
+@dataclass
+class AssetRequestModel:
+    """ Creates an asset of `typeKey`, or changes the name and attributes of one. """
+    name: str
+    typeKey: Optional[str] = None
+    attributes: Optional[Any] = None
+
+
+@dataclass
+class AssetTagModel:
+    """ An asset tied to a `site` or `stream` from a time, until `to` when there is one. """
+    id: int
+    assetKey: str
+    targetKind: str
+    targetKey: str
+    from_: int = field(metadata=dict(data_key="from"))
+    created: int
+    to: Optional[int] = None
+
+
+@dataclass
+class AssetTagRequestModel:
+    targetKind: str
+    targetKey: str
+    from_: int = field(metadata=dict(data_key="from"))
+    to: Optional[int] = None
+
+
+@dataclass
+class AssetAtModel:
+    """ An asset that was tied to a Site or stream, with the tag that says so. """
+    asset: AssetModel
+    tag: AssetTagModel
+
+
+@dataclass
+class AssetLoadModel:
+    """ What loading an asset document added and changed. """
+    added: list[str]
+    changed: list[str]
+
+
+@dataclass
+class AssetDataModel:
+    """ A variable that carries a kind of data an asset offers, with the kind of the asset's type and the tie that led to it. """
+    asset: AssetModel
+    kind: str
+    tag: AssetTagModel
+    streamKey: str
+    channel: str
+    variable: str
+    units: str
+
+
+@dataclass
+class IngestProblemModel:
+    """ One problem found in an ingestion job or mapping: the `path` to it and what is wrong. """
+    path: str
+    message: str
+
+
+@dataclass
+class IngestValidationModel:
+    """ The outcome of checking an ingestion job or mapping by its structure alone. `valid` is true when no problem was
+    found; each of `problems` names the path to it. """
+    valid: bool
+    problems: list[IngestProblemModel]

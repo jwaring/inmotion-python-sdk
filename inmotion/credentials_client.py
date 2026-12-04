@@ -12,7 +12,11 @@ from inmotion.folio import InMotionFolioImpl
 from inmotion.model import InMotionModelImpl
 from inmotion.mqtt_deployment import InMotionMqttDeploymentImpl
 from inmotion.datasets import InMotionDatasetsImpl
+from inmotion.asset import InMotionAssetsImpl
 from inmotion.explorer import InMotionExplorerImpl
+from inmotion.form import InMotionFormsImpl
+from inmotion.ingest import InMotionIngestImpl
+from inmotion.notebook import InMotionNotebookImpl
 from inmotion.shape import InMotionShapeImpl
 from inmotion.shapegenerator import InMotionShapeGeneratorImpl
 from inmotion import (
@@ -28,6 +32,10 @@ from inmotion import (
     InMotionFolio,
     InMotionModel,
     InMotionMqttDeployment,
+    InMotionNotebook,
+    InMotionAssets,
+    InMotionForms,
+    InMotionIngest,
     InMotionDatasets,
     InMotionExplorer,
     InMotionShape,
@@ -124,6 +132,18 @@ class InMotionCredentialsSession(InMotionSession):
 
     def mqtt_deployment(self) -> InMotionMqttDeployment:
         return InMotionMqttDeploymentImpl(self)
+
+    def notebook(self) -> InMotionNotebook:
+        return InMotionNotebookImpl(self)
+
+    def forms(self) -> InMotionForms:
+        return InMotionFormsImpl(self)
+
+    def assets(self) -> InMotionAssets:
+        return InMotionAssetsImpl(self)
+
+    def ingest(self) -> InMotionIngest:
+        return InMotionIngestImpl(self)
 
     def build_headers(self, content: str) -> dict[str, str]:
         return build_im_headers(dev_key=self._dev_key,
